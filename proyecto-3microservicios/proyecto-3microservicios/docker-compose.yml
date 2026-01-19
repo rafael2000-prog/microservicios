@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # BASE DE DATOS PostgreSQL (para Catálogo)
+  # ==========================================
+  postgres_catalogo:
+    image: postgres:15-alpine
+    container_name: postgres_catalogo
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: catalogo_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_catalogo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservicios
+
+  # ==========================================
+  # BASE DE DATOS MySQL (para Órdenes)
+  # ==========================================
+  mysql_ordenes:
+    image: mysql:8.0
+    container_name: mysql_ordenes
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ordenes_db
+      MYSQL_USER: usuario
+      MYSQL_PASSWORD: password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_ordenes_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - microservicios
+
+  # ==========================================
+  # MICROSERVICIO 1: CATÁLOGO (Java 21 + Spring Boot)
+  # Puerto interno: 8081
+  # Base de datos: PostgreSQL
+  # ==========================================
+  ms-catalogo:
+    build:
+      context: ./ms-catalogo/ms-catalogo
+      dockerfile: Dockerfile
+    container_name: ms-catalogo
+    ports:
+      - "8081:8081"
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres_catalogo:5432/catalogo_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      postgres_catalogo:
+        condition: service_healthy
+    networks:
+      - microservicios
+    restart: unless-stopped
+
+  # ==========================================
+  # MICROSERVICIO 2: ENVÍOS (Python - FastAPI)
+  # Puerto interno: 8082
+  # Sin base de datos (Stateless)
+  # ==========================================
+  ms-envios:
+    build: ./ms-envios
+    container_name: ms-envios
+    ports:
+      - "8082:8082"
+    environment:
+      PORT: 8082
+    networks:
+      - microservicios
+    restart: unless-stopped
+
+  # ==========================================
+  # MICROSERVICIO 3: ÓRDENES (Java 21 + Spring Boot)
+  # Puerto interno: 8083
+  # Base de datos: MySQL
+  # ==========================================
+  ms-ordenes:
+    build:
+      context: ./ms-ordenes
+      dockerfile: Dockerfile
+    container_name: ms-ordenes
+    ports:
+      - "8083:8083"
+    environment:
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql_ordenes:3306/ordenes_db
+      SPRING_DATASOURCE_USERNAME: usuario
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "false"
+    depends_on:
+      mysql_ordenes:
+        condition: service_healthy
+    networks:
+      - microservicios
+    restart: unless-stopped
+
+  # ==========================================
+  # MICROSERVICIO 4: API GATEWAY (Nginx)
+  # Puerto expuesto: 8080
+  # Punto único de entrada
+  # ==========================================
+  api-gateway:
+    image: nginx:alpine
+    container_name: api-gateway
+    volumes:
+      - ./api-gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./api-gateway/index.html:/usr/share/nginx/html/index.html:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - ms-catalogo
+      - ms-ordenes
+      - ms-envios
+    networks:
+      - microservicios
+    restart: unless-stopped
+
+volumes:
+  postgres_catalogo_data:
+    driver: local
+  mysql_ordenes_data:
+    driver: local
+
+networks:
+  microservicios:
+    driver: bridge

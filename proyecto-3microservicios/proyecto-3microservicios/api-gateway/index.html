@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Microservicios - API Gateway</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .navbar {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .navbar h1 {
+            font-size: 1.5em;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .nav-buttons button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .nav-buttons button:hover {
+            background: #764ba2;
+        }
+        
+        .nav-buttons button.active {
+            background: #764ba2;
+            border-bottom: 3px solid #ffd700;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .section {
+            padding: 40px;
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 25px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: Arial, sans-serif;
+            font-size: 1em;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-primary:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            flex: 1;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-small {
+            padding: 8px 15px;
+            font-size: 0.9em;
+        }
+        
+        .resultado {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .resultado.show {
+            display: block;
+        }
+        
+        .resultado pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+            font-size: 0.9em;
+        }
+        
+        .resultado-error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        
+        .resultado-exito {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        table th {
+            background: #667eea;
+            color: white;
+            font-weight: bold;
+        }
+        
+        table tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        table tr:hover {
+            background: #f0f0f0;
+        }
+        
+        .search-group {
+            display: grid;
+            grid-template-columns: 1fr 100px;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+        
+        .badge-pendiente {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .badge-proceso {
+            background: #cfe2ff;
+            color: #084298;
+        }
+        
+        .badge-completada {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+        
+        .badge-cancelada {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loader.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-buttons {
+                flex-direction: column;
+            }
+            
+            .section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>🚀 API Gateway - Sistema de Microservicios</h1>
+            <div class="nav-buttons">
+                <button class="nav-btn active" data-tab="ordenes">📦 Órdenes</button>
+                <button class="nav-btn" data-tab="envios">🚚 Envíos</button>
+                <button class="nav-btn" data-tab="catalogo">📚 Catálogo</button>
+                <button class="nav-btn" data-tab="status">🔧 Estado</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- SECCIÓN: ÓRDENES -->
+        <div id="ordenes" class="section active">
+            <h2>📦 Gestión de Órdenes</h2>
+            
+            <div class="grid-2">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Crear Nueva Orden</h3>
+                    <form id="formOrden" onsubmit="crearOrden(event)">
+                        <div class="form-group">
+                            <label for="numeroOrden">Número de Orden:</label>
+                            <input type="text" id="numeroOrden" required placeholder="ORD-001">
+                        </div>
+                        <div class="form-group">
+                            <label for="clienteId">ID del Cliente:</label>
+                            <input type="number" id="clienteId" required placeholder="123">
+                        </div>
+                        <div class="form-group">
+                            <label for="estado">Estado:</label>
+                            <select id="estado" required>
+                                <option value="">-- Seleccionar --</option>
+                                <option value="PENDIENTE">Pendiente</option>
+                                <option value="EN_PROCESO">En Proceso</option>
+                                <option value="COMPLETADA">Completada</option>
+                                <option value="CANCELADA">Cancelada</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="monto">Monto:</label>
+                            <input type="number" id="monto" required step="0.01" placeholder="100.00">
+                        </div>
+                        <div class="form-group">
+                            <label for="descripcion">Descripción:</label>
+                            <textarea id="descripcion" placeholder="Detalles de la orden..."></textarea>
+                        </div>
+                        <div class="button-group">
+                            <button type="submit" class="btn-primary">Crear Orden</button>
+                            <button type="button" class="btn-secondary" onclick="limpiarFormOrden()">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Buscar Órdenes</h3>
+                    <div class="form-group">
+                        <label>Por ID:</label>
+                        <div class="search-group">
+                            <input type="number" id="idBusqueda" placeholder="Ingresa ID">
+                            <button class="btn-primary btn-small" onclick="buscarOrdenPorId()">Buscar</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Por Número:</label>
+                        <div class="search-group">
+                            <input type="text" id="numeroBusqueda" placeholder="Ingresa número">
+                            <button class="btn-primary btn-small" onclick="buscarOrdenPorNumero()">Buscar</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Por Cliente:</label>
+                        <div class="search-group">
+                            <input type="number" id="clienteBusqueda" placeholder="Ingresa cliente ID">
+                            <button class="btn-primary btn-small" onclick="buscarOrdenesPorCliente()">Buscar</button>
+                        </div>
+                    </div>
+                    <button class="btn-primary" style="width: 100%; margin-top: 10px;" onclick="obtenerTodasOrdenes()">Ver Todas las Órdenes</button>
+                </div>
+            </div>
+            
+            <div id="resultadoOrdenes" class="resultado"></div>
+            <div id="tablaOrdenes" style="overflow-x: auto;"></div>
+        </div>
+        
+        <!-- SECCIÓN: ENVÍOS -->
+        <div id="envios" class="section">
+            <h2>🚚 Cálculo de Envíos</h2>
+            
+            <div class="grid-2">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Calcular Costo de Envío</h3>
+                    <form id="formEnvio" onsubmit="calcularEnvio(event)">
+                        <div class="form-group">
+                            <label for="destino">Destino:</label>
+                            <input type="text" id="destino" required placeholder="Quito, Guayaquil, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label for="cantidad">Cantidad de Productos:</label>
+                            <input type="number" id="cantidad" required placeholder="5">
+                        </div>
+                        <div class="button-group">
+                            <button type="submit" class="btn-primary">Calcular</button>
+                            <button type="button" class="btn-secondary" onclick="limpiarFormEnvio()">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Tarifas Disponibles</h3>
+                    <button class="btn-primary" style="width: 100%; margin-bottom: 15px;" onclick="obtenerTarifas()">Ver Tarifas</button>
+                    <div id="resultadoTarifas" class="resultado"></div>
+                </div>
+            </div>
+            
+            <div id="resultadoEnvio" class="resultado"></div>
+        </div>
+        
+        <!-- SECCIÓN: CATÁLOGO -->
+        <div id="catalogo" class="section">
+            <h2>📚 Catálogo de Productos</h2>
+            
+            <div class="grid-2">
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Crear Nuevo Producto</h3>
+                    <form id="formProducto" onsubmit="crearProducto(event)">
+                        <div class="form-group">
+                            <label for="nombreProducto">Nombre:</label>
+                            <input type="text" id="nombreProducto" required placeholder="Laptop Dell">
+                        </div>
+                        <div class="form-group">
+                            <label for="descripcion">Descripción:</label>
+                            <textarea id="descripcion" required placeholder="Especificaciones del producto..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="precio">Precio:</label>
+                            <input type="number" id="precio" required step="0.01" placeholder="999.99">
+                        </div>
+                        <div class="form-group">
+                            <label for="stock">Stock:</label>
+                            <input type="number" id="stock" required placeholder="50">
+                        </div>
+                        <div class="form-group">
+                            <label for="categoria">Categoría:</label>
+                            <input type="text" id="categoria" required placeholder="Electrónica">
+                        </div>
+                        <div class="button-group">
+                            <button type="submit" class="btn-primary">Crear Producto</button>
+                            <button type="button" class="btn-secondary" onclick="limpiarFormProducto()">Limpiar</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div>
+                    <h3 style="margin-bottom: 15px; color: #333;">Buscar Productos</h3>
+                    <div class="form-group">
+                        <label>Por ID:</label>
+                        <div class="search-group">
+                            <input type="number" id="idProducto" placeholder="ID del producto">
+                            <button class="btn-primary btn-small" onclick="buscarProductoPorId()">Buscar</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Por Nombre:</label>
+                        <div class="search-group">
+                            <input type="text" id="nombreBusqueda" placeholder="Nombre del producto">
+                            <button class="btn-primary btn-small" onclick="buscarProductoPorNombre()">Buscar</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Por Categoría:</label>
+                        <div class="search-group">
+                            <input type="text" id="categoriaBusqueda" placeholder="Electrónica, Ropa...">
+                            <button class="btn-primary btn-small" onclick="buscarProductoPorCategoria()">Buscar</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Por Rango de Precio:</label>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <input type="number" id="minPrecio" placeholder="Mín" step="0.01">
+                            <input type="number" id="maxPrecio" placeholder="Máx" step="0.01">
+                        </div>
+                        <button class="btn-primary" style="width: 100%;" onclick="buscarProductoPorPrecio()">Buscar</button>
+                    </div>
+                    <button class="btn-primary" style="width: 100%; margin-top: 10px;" onclick="obtenerTodosProductos()">Ver Todos</button>
+                </div>
+            </div>
+            
+            <div id="resultadoCatalogo" class="resultado"></div>
+            <div id="tablaCatalogo" style="overflow-x: auto;"></div>
+            
+            <div id="gestionStockDiv" style="margin-top: 40px; display: none;">
+                <h3 style="color: #333; margin-bottom: 15px; padding-top: 30px; border-top: 2px solid #ddd;">Gestionar Stock</h3>
+                <div class="grid-2">
+                    <div>
+                        <label>ID del Producto:</label>
+                        <div class="search-group">
+                            <input type="number" id="idStock" placeholder="ID">
+                            <button class="btn-primary btn-small" onclick="cargarProductoStock()">Cargar</button>
+                        </div>
+                    </div>
+                    <div id="infoProductoStock"></div>
+                </div>
+                <div style="margin-top: 20px; padding: 20px; background: #f8f9fa; border-radius: 4px;">
+                    <label>Nueva Cantidad:</label>
+                    <div class="search-group">
+                        <input type="number" id="nuevaQuantidad" placeholder="Cantidad">
+                        <button class="btn-primary btn-small" onclick="actualizarStock()">Actualizar</button>
+                    </div>
+                    <div style="margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <button class="btn-primary" onclick="reducirStock()">Reducir Stock</button>
+                        <button class="btn-primary" onclick="incrementarStock()">Incrementar Stock</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SECCIÓN: ESTADO -->
+        <div id="status" class="section">
+            <h2>🔧 Estado de los Servicios</h2>
+            
+            <button class="btn-primary" style="margin-bottom: 20px;" onclick="verificarEstado()">Verificar Estado</button>
+            
+            <div id="resultadoStatus" class="resultado"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_GATEWAY = 'http://localhost:8080';
+        
+        // Navegación de tabs
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                
+                const tabId = btn.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+                btn.classList.add('active');
+            });
+        });
+        
+        // ===== FUNCIONES ÓRDENES =====
+        async function crearOrden(event) {
+            event.preventDefault();
+            
+            const orden = {
+                numeroOrden: document.getElementById('numeroOrden').value,
+                clienteId: parseInt(document.getElementById('clienteId').value),
+                estado: document.getElementById('estado').value,
+                total: parseFloat(document.getElementById('monto').value),
+                descripcion: document.getElementById('descripcion').value
+            };
+            
+            mostrarCarga('resultadoOrdenes');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/ordenes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orden)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    mostrarResultado('resultadoOrdenes', '✅ Orden creada exitosamente:\n\n' + JSON.stringify(data, null, 2), true);
+                    limpiarFormOrden();
+                } else {
+                    mostrarResultado('resultadoOrdenes', '❌ Error: ' + JSON.stringify(data, null, 2), false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoOrdenes', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function obtenerTodasOrdenes() {
+            mostrarCarga('resultadoOrdenes');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/ordenes`);
+                const data = await response.json();
+                
+                if (Array.isArray(data)) {
+                    mostrarTablaOrdenes(data);
+                } else {
+                    mostrarResultado('resultadoOrdenes', '❌ Respuesta inválida', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoOrdenes', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function buscarOrdenPorId() {
+            const id = document.getElementById('idBusqueda').value;
+            if (!id) {
+                mostrarResultado('resultadoOrdenes', '⚠️ Ingresa un ID', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoOrdenes');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/ordenes/${id}`);
+                const data = await response.json();
+                mostrarTablaOrdenes([data]);
+            } catch (error) {
+                mostrarResultado('resultadoOrdenes', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function buscarOrdenPorNumero() {
+            const numero = document.getElementById('numeroBusqueda').value;
+            if (!numero) {
+                mostrarResultado('resultadoOrdenes', '⚠️ Ingresa un número', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoOrdenes');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/ordenes/numero/${numero}`);
+                const data = await response.json();
+                mostrarTablaOrdenes([data]);
+            } catch (error) {
+                mostrarResultado('resultadoOrdenes', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function buscarOrdenesPorCliente() {
+            const clienteId = document.getElementById('clienteBusqueda').value;
+            if (!clienteId) {
+                mostrarResultado('resultadoOrdenes', '⚠️ Ingresa un cliente ID', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoOrdenes');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/ordenes/cliente/${clienteId}`);
+                const data = await response.json();
+                mostrarTablaOrdenes(data);
+            } catch (error) {
+                mostrarResultado('resultadoOrdenes', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        function mostrarTablaOrdenes(ordenes) {
+            let html = '<table><thead><tr><th>ID</th><th>Número</th><th>Cliente</th><th>Estado</th><th>Monto</th></tr></thead><tbody>';
+            
+            ordenes.forEach(orden => {
+                const badge = `<span class="status-badge badge-${orden.estado.toLowerCase().replace('_', '')}">${orden.estado}</span>`;
+                html += `<tr><td>${orden.id}</td><td>${orden.numeroOrden}</td><td>${orden.clienteId}</td><td>${badge}</td><td>$${orden.total}</td></tr>`;
+            });
+            
+            html += '</tbody></table>';
+            document.getElementById('tablaOrdenes').innerHTML = html;
+            document.getElementById('resultadoOrdenes').classList.remove('show');
+        }
+        
+        function limpiarFormOrden() {
+            document.getElementById('formOrden').reset();
+            document.getElementById('resultadoOrdenes').classList.remove('show');
+            document.getElementById('tablaOrdenes').innerHTML = '';
+        }
+        
+        // ===== FUNCIONES ENVÍOS =====
+        async function calcularEnvio(event) {
+            event.preventDefault();
+            
+            const solicitud = {
+                destino: document.getElementById('destino').value,
+                productos: [{ producto_id: 1, cantidad: parseInt(document.getElementById('cantidad').value) }]
+            };
+            
+            mostrarCarga('resultadoEnvio');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/envios/calcular`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(solicitud)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const info = `✅ Cálculo de Envío\n\nDestino: ${data.destino}\nProductos: ${data.cantidad_productos}\nCosto: $${data.costo_envio} ${data.moneda}`;
+                    mostrarResultado('resultadoEnvio', info, true);
+                } else {
+                    mostrarResultado('resultadoEnvio', '❌ Error: ' + JSON.stringify(data, null, 2), false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoEnvio', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function obtenerTarifas() {
+            mostrarCarga('resultadoTarifas');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/envios/tarifas`);
+                const data = await response.json();
+                mostrarResultado('resultadoTarifas', '📊 Tarifas Disponibles:\n\n' + JSON.stringify(data, null, 2), true);
+            } catch (error) {
+                mostrarResultado('resultadoTarifas', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        function limpiarFormEnvio() {
+            document.getElementById('formEnvio').reset();
+            document.getElementById('resultadoEnvio').classList.remove('show');
+        }
+        
+        // ===== FUNCIONES CATÁLOGO =====
+        async function crearProducto(event) {
+            event.preventDefault();
+            
+            const producto = {
+                nombre: document.getElementById('nombreProducto').value,
+                descripcion: document.getElementById('descripcion').value,
+                precio: parseFloat(document.getElementById('precio').value),
+                stock: parseInt(document.getElementById('stock').value),
+                categoria: document.getElementById('categoria').value
+            };
+            
+            mostrarCarga('resultadoCatalogo');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(producto)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    mostrarResultado('resultadoCatalogo', '✅ Producto creado exitosamente:\n\n' + JSON.stringify(data, null, 2), true);
+                    limpiarFormProducto();
+                } else {
+                    mostrarResultado('resultadoCatalogo', '❌ Error: ' + JSON.stringify(data, null, 2), false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function obtenerTodosProductos() {
+            mostrarCarga('resultadoCatalogo');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos`);
+                const data = await response.json();
+                
+                if (Array.isArray(data)) {
+                    mostrarTablaProductos(data);
+                    document.getElementById('gestionStockDiv').style.display = 'block';
+                } else {
+                    mostrarResultado('resultadoCatalogo', '❌ Respuesta inválida', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function buscarProductoPorId() {
+            const id = document.getElementById('idProducto').value;
+            if (!id) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Ingresa un ID', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoCatalogo');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/${id}`);
+                const data = await response.json();
+                mostrarTablaProductos([data]);
+                document.getElementById('gestionStockDiv').style.display = 'block';
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Producto no encontrado', false);
+            }
+        }
+        
+        async function buscarProductoPorNombre() {
+            const nombre = document.getElementById('nombreBusqueda').value;
+            if (!nombre) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Ingresa un nombre', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoCatalogo');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/nombre/${nombre}`);
+                const data = await response.json();
+                mostrarTablaProductos([data]);
+                document.getElementById('gestionStockDiv').style.display = 'block';
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Producto no encontrado', false);
+            }
+        }
+        
+        async function buscarProductoPorCategoria() {
+            const categoria = document.getElementById('categoriaBusqueda').value;
+            if (!categoria) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Ingresa una categoría', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoCatalogo');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/categoria/${categoria}`);
+                const data = await response.json();
+                
+                if (Array.isArray(data) && data.length > 0) {
+                    mostrarTablaProductos(data);
+                    document.getElementById('gestionStockDiv').style.display = 'block';
+                } else {
+                    mostrarResultado('resultadoCatalogo', '⚠️ No hay productos en esa categoría', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function buscarProductoPorPrecio() {
+            const min = document.getElementById('minPrecio').value;
+            const max = document.getElementById('maxPrecio').value;
+            
+            if (!min || !max) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Ingresa rango de precio', false);
+                return;
+            }
+            
+            mostrarCarga('resultadoCatalogo');
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/precio?minPrecio=${min}&maxPrecio=${max}`);
+                const data = await response.json();
+                
+                if (Array.isArray(data) && data.length > 0) {
+                    mostrarTablaProductos(data);
+                    document.getElementById('gestionStockDiv').style.display = 'block';
+                } else {
+                    mostrarResultado('resultadoCatalogo', '⚠️ No hay productos en ese rango de precio', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function cargarProductoStock() {
+            const id = document.getElementById('idStock').value;
+            if (!id) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Ingresa un ID', false);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/${id}`);
+                const data = await response.json();
+                
+                const info = `
+                    <div style="background: #e7f3ff; padding: 15px; border-radius: 4px; border-left: 4px solid #2196F3;">
+                        <p><strong>Nombre:</strong> ${data.nombre}</p>
+                        <p><strong>Stock Actual:</strong> <span style="color: #2196F3; font-weight: bold;">${data.stock}</span></p>
+                        <p><strong>Precio:</strong> $${data.precio}</p>
+                        <p><strong>Categoría:</strong> ${data.categoria}</p>
+                    </div>
+                `;
+                document.getElementById('infoProductoStock').innerHTML = info;
+                document.getElementById('idStock').value = id;
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Producto no encontrado', false);
+            }
+        }
+        
+        async function actualizarStock() {
+            const id = document.getElementById('idStock').value;
+            const cantidad = document.getElementById('nuevaQuantidad').value;
+            
+            if (!id || !cantidad) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Completa los campos', false);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/${id}/stock?cantidad=${cantidad}`, {
+                    method: 'PUT'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    mostrarResultado('resultadoCatalogo', `✅ Stock actualizado a ${data.stock} unidades`, true);
+                    cargarProductoStock();
+                } else {
+                    mostrarResultado('resultadoCatalogo', '❌ Error al actualizar', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function reducirStock() {
+            const id = document.getElementById('idStock').value;
+            const cantidad = document.getElementById('nuevaQuantidad').value;
+            
+            if (!id || !cantidad) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Completa los campos', false);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/${id}/reducir-stock?cantidad=${cantidad}`, {
+                    method: 'PUT'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    mostrarResultado('resultadoCatalogo', `✅ Stock reducido a ${data.stock} unidades`, true);
+                    cargarProductoStock();
+                } else {
+                    mostrarResultado('resultadoCatalogo', '❌ Stock insuficiente', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        async function incrementarStock() {
+            const id = document.getElementById('idStock').value;
+            const cantidad = document.getElementById('nuevaQuantidad').value;
+            
+            if (!id || !cantidad) {
+                mostrarResultado('resultadoCatalogo', '⚠️ Completa los campos', false);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_GATEWAY}/api/productos/${id}/incrementar-stock?cantidad=${cantidad}`, {
+                    method: 'PUT'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    mostrarResultado('resultadoCatalogo', `✅ Stock incrementado a ${data.stock} unidades`, true);
+                    cargarProductoStock();
+                } else {
+                    mostrarResultado('resultadoCatalogo', '❌ Error al incrementar', false);
+                }
+            } catch (error) {
+                mostrarResultado('resultadoCatalogo', '❌ Error: ' + error.message, false);
+            }
+        }
+        
+        function mostrarTablaProductos(productos) {
+            let html = '<table><thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>Precio</th><th>Stock</th><th>Categoría</th></tr></thead><tbody>';
+            
+            productos.forEach(prod => {
+                const stockColor = prod.stock > 10 ? '#28a745' : prod.stock > 0 ? '#ffc107' : '#dc3545';
+                html += `<tr><td>${prod.id}</td><td><strong>${prod.nombre}</strong></td><td>${prod.descripcion.substring(0, 30)}...</td><td>$${prod.precio}</td><td><span style="color: ${stockColor}; font-weight: bold;">${prod.stock}</span></td><td>${prod.categoria}</td></tr>`;
+            });
+            
+            html += '</tbody></table>';
+            document.getElementById('tablaCatalogo').innerHTML = html;
+            document.getElementById('resultadoCatalogo').classList.remove('show');
+        }
+        
+        function limpiarFormProducto() {
+            document.getElementById('formProducto').reset();
+            document.getElementById('resultadoCatalogo').classList.remove('show');
+            document.getElementById('tablaCatalogo').innerHTML = '';
+            document.getElementById('gestionStockDiv').style.display = 'none';
+        }
+        
+        // ===== FUNCIONES ESTADO =====
+        async function verificarEstado() {
+            let statusHtml = '🔍 Verificando estado de servicios...\n\n';
+            
+            const servicios = [
+                { nombre: 'Órdenes', url: 'http://localhost:8080/api/ordenes' },
+                { nombre: 'Envíos', url: 'http://localhost:8080/api/envios/health' },
+                { nombre: 'Catálogo', url: 'http://localhost:8080/api/productos' }
+            ];
+            
+            for (const servicio of servicios) {
+                try {
+                    const response = await fetch(servicio.url);
+                    statusHtml += `✅ ${servicio.nombre}: Operativo (${response.status})\n`;
+                } catch (error) {
+                    statusHtml += `❌ ${servicio.nombre}: No disponible\n`;
+                }
+            }
+            
+            mostrarResultado('resultadoStatus', statusHtml, true);
+        }
+        
+        // ===== UTILIDADES =====
+        function mostrarResultado(elementId, mensaje, exito = true) {
+            const elemento = document.getElementById(elementId);
+            elemento.innerHTML = '<pre>' + mensaje + '</pre>';
+            elemento.classList.add('show');
+            elemento.classList.toggle('resultado-exito', exito);
+            elemento.classList.toggle('resultado-error', !exito);
+        }
+        
+        function mostrarCarga(elementId) {
+            const elemento = document.getElementById(elementId);
+            elemento.innerHTML = '<div class="spinner"></div><p style="text-align: center; margin-top: 10px;">Cargando...</p>';
+            elemento.classList.add('show');
+        }
+    </script>
+</body>
+</html>
